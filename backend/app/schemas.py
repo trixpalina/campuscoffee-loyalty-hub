@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, EmailStr
+from pydantic import BaseModel, ConfigDict, Field
 
 class DrinkOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
