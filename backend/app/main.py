@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select, func
+from sqlalchemy import select, func, inspect, text
 from sqlalchemy.orm import Session, joinedload
 from .database import Base, engine, get_db, SessionLocal
 from .models import Cafe, Customer, Drink, Order, User
@@ -60,11 +60,16 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
 
 def user_response(user: User, db: Session) -> UserOut:
     customer = db.scalar(select(Customer).where(Customer.email == user.email))
-    return UserOut(id=user.id,name=user.name,email=user.email,role=user.role,points=customer.points if customer else 0)
+    cafe = db.get(Cafe, user.cafe_id) if user.cafe_id else None
+    return UserOut(id=user.id,name=user.name,email=user.email,role=user.role,points=customer.points if customer else 0,cafe_id=user.cafe_id,cafe_name=cafe.name if cafe else None)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    # Add the staff cafe assignment to databases created by earlier versions.
+    if "cafe_id" not in {column["name"] for column in inspect(engine).get_columns("users")}:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN cafe_id INTEGER REFERENCES cafes(id)"))
     seed_database()
     # Локальная учётная запись бариста создаётся только при заданных переменных окружения.
     for role, prefix, default_name in [
@@ -82,10 +87,12 @@ async def lifespan(app: FastAPI):
                         email=account_email,
                         password_hash=hash_password(account_password),
                         role=role,
+                        cafe_id=int(os.getenv(f"{prefix}_CAFE_ID", "1")),
                     ))
                     db.commit()
-                elif existing.role != role:
+                else:
                     existing.role = role
+                    existing.cafe_id = int(os.getenv(f"{prefix}_CAFE_ID", "1"))
                     db.commit()
     yield
 
@@ -137,8 +144,9 @@ def get_my_orders(user: User = Depends(get_current_user), db: Session = Depends(
     if customer is None:
         return []
     rows = db.execute(
-        select(Order, Drink.name)
+        select(Order, Drink.name, Cafe.name)
         .join(Drink, Order.drink_id == Drink.id)
+        .join(Cafe, Drink.cafe_id == Cafe.id)
         .where(Order.customer_id == customer.id)
         .order_by(Order.created_at.desc())
     ).all()
@@ -146,6 +154,7 @@ def get_my_orders(user: User = Depends(get_current_user), db: Session = Depends(
         {
             "id": order.id,
             "drink_name": drink_name,
+            "cafe_name": cafe_name,
             "status": order.status,
             "size": order.size,
             "milk": order.milk,
@@ -154,7 +163,7 @@ def get_my_orders(user: User = Depends(get_current_user), db: Session = Depends(
             "total": order.total,
             "created_at": order.created_at.isoformat() if order.created_at else None,
         }
-        for order, drink_name in rows
+        for order, drink_name, cafe_name in rows
     ]
 
 @app.get("/api/orders/{order_id}")
@@ -167,18 +176,23 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
 def get_barista_orders(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if user.role not in ["barista", "admin"]:
         raise HTTPException(status_code=403, detail="Доступ только для сотрудников кофейни")
-    rows = db.execute(
-        select(Order, Drink.name, Customer.name, Customer.email)
+    rows_query = (
+        select(Order, Drink.name, Customer.name, Customer.email, Cafe.name)
         .join(Drink, Order.drink_id == Drink.id)
+        .join(Cafe, Drink.cafe_id == Cafe.id)
         .join(Customer, Order.customer_id == Customer.id)
         .order_by(Order.created_at.desc())
-    ).all()
+    )
+    if user.cafe_id is not None:
+        rows_query = rows_query.where(Drink.cafe_id == user.cafe_id)
+    rows = db.execute(rows_query).all()
     return [
         {
             "id": order.id,
             "drink_name": drink_name,
             "customer_name": customer_name,
             "customer_email": customer_email,
+            "cafe_name": cafe_name,
             "status": order.status,
             "size": order.size,
             "milk": order.milk,
@@ -187,7 +201,7 @@ def get_barista_orders(user: User = Depends(get_current_user), db: Session = Dep
             "total": order.total,
             "created_at": order.created_at.isoformat() if order.created_at else None,
         }
-        for order, drink_name, customer_name, customer_email in rows
+        for order, drink_name, customer_name, customer_email, cafe_name in rows
     ]
 
 @app.patch("/api/orders/{order_id}/status")
@@ -199,6 +213,9 @@ def update_order_status(order_id: int, status: str, user: User = Depends(get_cur
     order = db.get(Order, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
+    drink = db.get(Drink, order.drink_id)
+    if user.cafe_id is not None and drink.cafe_id != user.cafe_id:
+        raise HTTPException(status_code=403, detail="Заказ относится к другой кофейне")
     order.status = status
     db.commit()
     return {"id": order.id, "status": order.status}
@@ -211,8 +228,11 @@ def get_owner_analytics(
 ):
     if user.role not in ["owner", "admin"]:
         raise HTTPException(status_code=403, detail="Доступ только для владельца кофейни")
+    if user.cafe_id is None:
+        raise HTTPException(status_code=400, detail="Для владельца не назначена кофейня")
+    cafe = db.get(Cafe, user.cafe_id)
     since = datetime.utcnow() - timedelta(days=days)
-    base = select(Order).where(Order.created_at >= since)
+    base = select(Order).join(Drink, Order.drink_id == Drink.id).where(Order.created_at >= since, Drink.cafe_id == user.cafe_id)
     orders = db.scalars(base).all()
     total_orders = len(orders)
     revenue = round(sum(float(order.total) for order in orders), 2)
@@ -221,29 +241,34 @@ def get_owner_analytics(
     drink_rows = db.execute(
         select(Drink.name, func.count(Order.id), func.coalesce(func.sum(Order.total), 0))
         .join(Order, Order.drink_id == Drink.id)
-        .where(Order.created_at >= since)
+        .where(Order.created_at >= since, Drink.cafe_id == user.cafe_id)
         .group_by(Drink.id, Drink.name)
         .order_by(func.count(Order.id).desc())
     ).all()
     daily_rows = db.execute(
         select(func.date(Order.created_at), func.count(Order.id), func.coalesce(func.sum(Order.total), 0))
-        .where(Order.created_at >= since)
+        .join(Drink, Order.drink_id == Drink.id)
+        .where(Order.created_at >= since, Drink.cafe_id == user.cafe_id)
         .group_by(func.date(Order.created_at))
         .order_by(func.date(Order.created_at))
     ).all()
     hourly_rows = db.execute(
         select(func.extract("hour", Order.created_at), func.count(Order.id))
-        .where(Order.created_at >= since)
+        .join(Drink, Order.drink_id == Drink.id)
+        .where(Order.created_at >= since, Drink.cafe_id == user.cafe_id)
         .group_by(func.extract("hour", Order.created_at))
         .order_by(func.extract("hour", Order.created_at))
     ).all()
     status_rows = db.execute(
         select(Order.status, func.count(Order.id))
-        .where(Order.created_at >= since)
+        .join(Drink, Order.drink_id == Drink.id)
+        .where(Order.created_at >= since, Drink.cafe_id == user.cafe_id)
         .group_by(Order.status)
     ).all()
     return {
         "period_days": days,
+        "cafe_id": cafe.id,
+        "cafe_name": cafe.name,
         "orders_count": total_orders,
         "revenue": revenue,
         "average_check": average_check,
