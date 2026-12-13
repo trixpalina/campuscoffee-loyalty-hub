@@ -48,4 +48,5 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(180), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(300), nullable=False)
     role: Mapped[str] = mapped_column(String(20), default="customer", nullable=False)
+    cafe_id: Mapped[int | None] = mapped_column(ForeignKey("cafes.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
