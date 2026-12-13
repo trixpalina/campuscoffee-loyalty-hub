@@ -47,3 +47,5 @@ class UserOut(BaseModel):
     email: str
     role: str
     points: int = 0
+    cafe_id: int | None = None
+    cafe_name: str | None = None
