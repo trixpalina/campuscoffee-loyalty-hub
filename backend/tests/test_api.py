@@ -1,14 +1,18 @@
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
+@pytest.fixture
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
 
-def test_health():
+def test_health(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
 
-def test_cafes_have_menu():
+def test_cafes_have_menu(client):
     response = client.get("/api/cafes")
     assert response.status_code == 200
     cafes = response.json()
@@ -38,7 +42,7 @@ def test_registration_login_and_current_user():
         assert logged_in.status_code == 200
         assert logged_in.json()["access_token"]
 
-def test_orders_require_authentication():
+def test_orders_require_authentication(client):
     response = client.post("/api/orders", json={
         "customer_name": "Студент",
         "customer_email": "student@example.com",
