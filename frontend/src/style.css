@@ -74,3 +74,34 @@
 .barista-actions button{flex:1;padding:8px 5px;border:1px solid #e6d9cc;background:#faf7f2;color:#684832;border-radius:5px;font:inherit;font-size:9px;cursor:pointer}
 .barista-actions button:disabled{background:#e9e3dc;color:#9a8c7e;border-color:#e9e3dc;cursor:default}
 @media(max-width:650px){.barista-modal{padding:26px 17px;max-height:93vh}.barista-order-list{grid-template-columns:1fr}.barista-trigger{font-size:9px;padding:7px}}
+
+/* Owner analytics dashboard */
+.owner-trigger{border:1px solid #dfcdbb;background:#f7f1e9;color:#684832;border-radius:6px;padding:9px 12px;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.owner-trigger:hover{background:#684832;color:#fff}
+.owner-modal{position:relative;width:min(920px,100%);max-height:91vh;overflow-y:auto;background:#fff;border:1px solid #eee5dc;border-radius:14px;padding:34px;box-shadow:0 28px 90px #24170f55;color:#30261f}
+.owner-modal h2{font-family:'Playfair Display',serif;font-size:30px;margin:10px 0 5px}
+.owner-intro{font-size:12px;color:#8b7d70;margin:0 0 20px}
+.owner-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;padding:11px 13px;background:#f8f5f0;border-radius:7px;color:#88796b;font-size:11px}
+.owner-toolbar label{display:flex;align-items:center;gap:10px}
+.owner-toolbar select{border:1px solid #e6d9cc;border-radius:5px;background:white;padding:7px 10px;color:#684832;font:inherit}
+.owner-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.owner-kpis article{padding:17px;background:#f8f5f0;border:1px solid #eee7df;border-radius:9px;display:grid;gap:7px}
+.owner-kpis article span{font-size:9px;letter-spacing:1px;color:#9a8877}
+.owner-kpis article b{font-size:23px;color:#684832}
+.owner-kpis article small{font-size:9px;color:#9b8d80}
+.owner-chart-card{padding:17px;background:#fff;border:1px solid #eee6dd;border-radius:9px;margin-bottom:13px}
+.owner-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+.owner-section-title h3{font-family:'Playfair Display',serif;font-size:17px;margin:0}
+.owner-section-title span{font-size:10px;color:#9b8d80}
+.owner-bars{height:180px;display:flex;align-items:end;gap:6px;overflow-x:auto;padding:12px 3px 0}
+.owner-bar-column{height:100%;min-width:25px;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px}
+.owner-bar-column>b{font-size:9px;color:#8d7967}
+.owner-bar-column>i{width:min(100%,24px);min-height:3px;background:#a77a56;border-radius:4px 4px 0 0}
+.owner-bar-column>small{font-size:8px;color:#9b8d80;white-space:nowrap}
+.owner-lower-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.owner-drink-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f1ece6;font-size:11px;color:#76675b}
+.owner-drink-row b{color:#684832}
+.owner-status-list{display:flex;gap:9px;flex-wrap:wrap}
+.owner-status-list>span{display:flex;gap:12px;align-items:center;padding:9px 12px;background:#f8f5f0;border-radius:6px;font-size:10px;color:#78695c}
+.owner-status-list b{font-size:13px;color:#684832}
+@media(max-width:650px){.owner-modal{padding:26px 17px;max-height:93vh}.owner-kpis{grid-template-columns:1fr}.owner-kpis article{padding:13px}.owner-lower-grid{grid-template-columns:1fr}.owner-trigger{font-size:9px;padding:7px}}
