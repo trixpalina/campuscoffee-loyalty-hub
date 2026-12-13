@@ -20,9 +20,11 @@ services:
       BARISTA_EMAIL: ${BARISTA_EMAIL:-barista@campuscoffee.local}
       BARISTA_PASSWORD: ${BARISTA_PASSWORD:-CoffeeBarista2026!}
       BARISTA_NAME: ${BARISTA_NAME:-Бариста}
+      BARISTA_CAFE_ID: ${BARISTA_CAFE_ID:-1}
       OWNER_EMAIL: ${OWNER_EMAIL:-owner@campuscoffee.local}
       OWNER_PASSWORD: ${OWNER_PASSWORD:-CoffeeOwner2026!}
       OWNER_NAME: ${OWNER_NAME:-Владелец кофейни}
+      OWNER_CAFE_ID: ${OWNER_CAFE_ID:-1}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}
