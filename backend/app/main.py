@@ -110,6 +110,32 @@ def create_order(payload: OrderCreate, user: User = Depends(get_current_user), d
     db.add(order); db.commit(); db.refresh(order)
     return OrderOut(id=order.id,status=order.status,pickup_code=order.pickup_code,total=order.total,points_earned=earned,message=f"Заказ принят. Начислено {earned} бонусных баллов.")
 
+@app.get("/api/orders/my")
+def get_my_orders(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    customer = db.scalar(select(Customer).where(Customer.email == user.email))
+    if customer is None:
+        return []
+    rows = db.execute(
+        select(Order, Drink.name)
+        .join(Drink, Order.drink_id == Drink.id)
+        .where(Order.customer_id == customer.id)
+        .order_by(Order.created_at.desc())
+    ).all()
+    return [
+        {
+            "id": order.id,
+            "drink_name": drink_name,
+            "status": order.status,
+            "size": order.size,
+            "milk": order.milk,
+            "syrup": order.syrup,
+            "pickup_code": order.pickup_code,
+            "total": order.total,
+            "created_at": order.created_at.isoformat() if order.created_at else None,
+        }
+        for order, drink_name in rows
+    ]
+
 @app.get("/api/orders/{order_id}")
 def get_order(order_id: int, db: Session = Depends(get_db)):
     order=db.get(Order,order_id)
