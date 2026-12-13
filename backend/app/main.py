@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
-from .database import Base, engine, get_db
+from .database import Base, engine, get_db, SessionLocal
 from .models import Cafe, Customer, Drink, Order, User
 from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut
 from .seed import seed_database
@@ -70,7 +70,7 @@ async def lifespan(app: FastAPI):
     barista_email = os.getenv("BARISTA_EMAIL", "").strip().lower()
     barista_password = os.getenv("BARISTA_PASSWORD", "")
     if barista_email and barista_password:
-        with next(get_db()) as db:
+        with SessionLocal() as db:
             existing = db.scalar(select(User).where(User.email == barista_email))
             if existing is None:
                 db.add(User(
