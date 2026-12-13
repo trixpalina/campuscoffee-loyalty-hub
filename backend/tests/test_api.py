@@ -62,3 +62,16 @@ def test_customer_cannot_access_barista_queue():
         token = registered.json()["access_token"]
         response = test_client.get("/api/barista/orders", headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 403
+
+def test_customer_cannot_access_owner_analytics():
+    import uuid
+    email = f"customer-{uuid.uuid4().hex[:10]}@example.com"
+    with TestClient(app) as test_client:
+        registered = test_client.post("/api/auth/register", json={
+            "name": "Обычный клиент",
+            "email": email,
+            "password": "strong-pass-123"
+        })
+        token = registered.json()["access_token"]
+        response = test_client.get("/api/owner/analytics", headers={"Authorization": f"Bearer {token}"})
+        assert response.status_code == 403
