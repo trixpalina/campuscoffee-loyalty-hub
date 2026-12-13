@@ -1,10 +1,10 @@
 import base64, hashlib, hmac, json, os, secrets
 from datetime import datetime, timedelta
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session, joinedload
 from .database import Base, engine, get_db, SessionLocal
 from .models import Cafe, Customer, Drink, Order, User
@@ -67,22 +67,26 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     seed_database()
     # Локальная учётная запись бариста создаётся только при заданных переменных окружения.
-    barista_email = os.getenv("BARISTA_EMAIL", "").strip().lower()
-    barista_password = os.getenv("BARISTA_PASSWORD", "")
-    if barista_email and barista_password:
-        with SessionLocal() as db:
-            existing = db.scalar(select(User).where(User.email == barista_email))
-            if existing is None:
-                db.add(User(
-                    name=os.getenv("BARISTA_NAME", "Бариста"),
-                    email=barista_email,
-                    password_hash=hash_password(barista_password),
-                    role="barista",
-                ))
-                db.commit()
-            elif existing.role != "barista":
-                existing.role = "barista"
-                db.commit()
+    for role, prefix, default_name in [
+        ("barista", "BARISTA", "Бариста"),
+        ("owner", "OWNER", "Владелец кофейни"),
+    ]:
+        account_email = os.getenv(f"{prefix}_EMAIL", "").strip().lower()
+        account_password = os.getenv(f"{prefix}_PASSWORD", "")
+        if account_email and account_password:
+            with SessionLocal() as db:
+                existing = db.scalar(select(User).where(User.email == account_email))
+                if existing is None:
+                    db.add(User(
+                        name=os.getenv(f"{prefix}_NAME", default_name),
+                        email=account_email,
+                        password_hash=hash_password(account_password),
+                        role=role,
+                    ))
+                    db.commit()
+                elif existing.role != role:
+                    existing.role = role
+                    db.commit()
     yield
 
 app = FastAPI(title="CampusCoffee API", version="0.2.0", lifespan=lifespan)
@@ -198,6 +202,66 @@ def update_order_status(order_id: int, status: str, user: User = Depends(get_cur
     order.status = status
     db.commit()
     return {"id": order.id, "status": order.status}
+
+@app.get("/api/owner/analytics")
+def get_owner_analytics(
+    days: int = Query(default=30, ge=7, le=90),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user.role not in ["owner", "admin"]:
+        raise HTTPException(status_code=403, detail="Доступ только для владельца кофейни")
+    since = datetime.utcnow() - timedelta(days=days)
+    base = select(Order).where(Order.created_at >= since)
+    orders = db.scalars(base).all()
+    total_orders = len(orders)
+    revenue = round(sum(float(order.total) for order in orders), 2)
+    average_check = round(revenue / total_orders, 2) if total_orders else 0
+
+    drink_rows = db.execute(
+        select(Drink.name, func.count(Order.id), func.coalesce(func.sum(Order.total), 0))
+        .join(Order, Order.drink_id == Drink.id)
+        .where(Order.created_at >= since)
+        .group_by(Drink.id, Drink.name)
+        .order_by(func.count(Order.id).desc())
+    ).all()
+    daily_rows = db.execute(
+        select(func.date(Order.created_at), func.count(Order.id), func.coalesce(func.sum(Order.total), 0))
+        .where(Order.created_at >= since)
+        .group_by(func.date(Order.created_at))
+        .order_by(func.date(Order.created_at))
+    ).all()
+    hourly_rows = db.execute(
+        select(func.extract("hour", Order.created_at), func.count(Order.id))
+        .where(Order.created_at >= since)
+        .group_by(func.extract("hour", Order.created_at))
+        .order_by(func.extract("hour", Order.created_at))
+    ).all()
+    status_rows = db.execute(
+        select(Order.status, func.count(Order.id))
+        .where(Order.created_at >= since)
+        .group_by(Order.status)
+    ).all()
+    return {
+        "period_days": days,
+        "orders_count": total_orders,
+        "revenue": revenue,
+        "average_check": average_check,
+        "popular_drinks": [
+            {"name": name, "orders": count, "revenue": round(float(amount), 2)}
+            for name, count, amount in drink_rows
+        ],
+        "daily": [
+            {"date": str(day), "orders": count, "revenue": round(float(amount), 2)}
+            for day, count, amount in daily_rows
+        ],
+        "hourly": [
+            {"hour": int(hour), "orders": count}
+            for hour, count in hourly_rows
+        ],
+        "statuses": [{"status": status, "orders": count} for status, count in status_rows],
+    }
+
 
 @app.get("/api/customers/{email}/loyalty")
 def get_loyalty(email: str,db: Session=Depends(get_db)):
