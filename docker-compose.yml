@@ -17,6 +17,9 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://campuscoffee:campuscoffee@db:5432/campuscoffee}
       SECRET_KEY: ${SECRET_KEY:-change-this-local-secret-before-deployment}
+      BARISTA_EMAIL: ${BARISTA_EMAIL:-barista@campuscoffee.local}
+      BARISTA_PASSWORD: ${BARISTA_PASSWORD:-CoffeeBarista2026!}
+      BARISTA_NAME: ${BARISTA_NAME:-Бариста}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}
