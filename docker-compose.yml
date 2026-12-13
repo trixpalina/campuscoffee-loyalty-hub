@@ -16,6 +16,7 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://campuscoffee:campuscoffee@db:5432/campuscoffee}
+      SECRET_KEY: ${SECRET_KEY:-change-this-local-secret-before-deployment}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}
