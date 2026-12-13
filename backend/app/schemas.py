@@ -30,3 +30,20 @@ class OrderOut(BaseModel):
     total: float
     points_earned: int
     message: str
+
+
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=180)
+    password: str = Field(min_length=8, max_length=128)
+
+class LoginIn(BaseModel):
+    email: str = Field(min_length=5, max_length=180)
+    password: str = Field(min_length=8, max_length=128)
+
+class UserOut(BaseModel):
+    id: int
+    name: str
+    email: str
+    role: str
+    points: int = 0
