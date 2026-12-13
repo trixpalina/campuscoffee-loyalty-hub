@@ -105,3 +105,38 @@
 .owner-status-list>span{display:flex;gap:12px;align-items:center;padding:9px 12px;background:#f8f5f0;border-radius:6px;font-size:10px;color:#78695c}
 .owner-status-list b{font-size:13px;color:#684832}
 @media(max-width:650px){.owner-modal{padding:26px 17px;max-height:93vh}.owner-kpis{grid-template-columns:1fr}.owner-kpis article{padding:13px}.owner-lower-grid{grid-template-columns:1fr}.owner-trigger{font-size:9px;padding:7px}}
+
+/* Tiffany and white redesign */
+:root{--tiffany:#0ABAB5;--tiffany-dark:#078f8b;--tiffany-soft:#e7f8f7;--tiffany-pale:#f3fbfa;--ink:#183b3a;--muted:#718987;--line:#dcefed}
+body,.app-shell{background:#fff;color:var(--ink)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 5px 24px #0a817b0a}
+.brand,.brand span:last-child,.account-trigger,.logout-button{color:var(--ink)}
+.brand-icon,.step,.mini-cup{background:var(--tiffany-soft);color:var(--tiffany-dark)}
+.avatar,.profile-avatar-large,.loyalty-icon{background:var(--tiffany);color:white}
+.topbar nav a{color:#65807e}.topbar nav a:hover,.account-trigger:hover{color:var(--tiffany-dark)}
+.hero{background:linear-gradient(115deg,#f2fbfa,#fff 65%)}.hero h1,.section-heading h2,.how h2,.loyalty h2,.order-panel h3{color:var(--ink)}.hero h1 em{color:var(--tiffany-dark)}
+.eyebrow{color:var(--tiffany-dark)}.hero-art{background:linear-gradient(145deg,#dff7f5,#b9eeea);border-radius:18px}.sun,.hero-circle{background:#fff}.hero-circle{color:var(--tiffany-dark);box-shadow:0 20px 55px #148f8a20}
+.floating-card{background:white;color:var(--ink);box-shadow:0 12px 35px #137d7818}.floating-card svg,.hero-note{color:var(--tiffany-dark)}.online-dot{background:var(--tiffany)}
+.primary-link,.order-button{background:var(--tiffany);color:#fff;border-radius:7px;box-shadow:0 7px 18px #0abab52a}.primary-link:hover,.order-button:hover{background:var(--tiffany-dark)}
+.stats-strip{background:#fff;border-color:var(--line)}.stats-strip span,.cafe-location{color:var(--muted)}
+.cafe-tabs{flex-wrap:wrap}.cafe-tabs button{border:1px solid #cde9e7;background:#fff;color:#5d7b79;border-radius:7px}.cafe-tabs button.active,.cafe-tabs button:hover{background:var(--tiffany);border-color:var(--tiffany);color:#fff}
+.open-label{color:var(--tiffany-dark);background:var(--tiffany-pale);border:1px solid var(--line);border-radius:30px;padding:8px 12px}
+.drink-card{border:1px solid var(--line);border-radius:11px;box-shadow:0 5px 18px #0a817b08}.drink-card:hover,.drink-card.chosen{border-color:var(--tiffany);box-shadow:0 10px 28px #0a817b13}
+.drink-visual{background:var(--tiffany-soft);color:var(--tiffany-dark);border-radius:9px}.drink-info b,.drink-info strong{color:var(--ink)}.select-indicator{color:var(--tiffany-dark)}
+.order-panel{border:1px solid var(--line);border-radius:14px;box-shadow:0 15px 45px #0a817b10}.choice{border:1px solid var(--line);background:#fff;color:#63817f;border-radius:6px}.choice.active-choice{background:var(--tiffany-soft);border-color:var(--tiffany);color:var(--tiffany-dark)}
+.order-panel select,.customer-fields input,.auth-modal form input,.owner-toolbar select{border-color:var(--line);border-radius:7px;color:var(--ink)}.signed-in-note{background:var(--tiffany-pale);color:#5d7b79}
+.total-line{border-color:var(--line)}.total-line b,.points-card>b{color:var(--tiffany-dark)}.success-box{background:var(--tiffany-soft);color:#087d78}
+.loyalty{background:linear-gradient(120deg,#e5f8f6,#f6fcfb);border:1px solid var(--line);border-radius:15px}.points-card{background:#fff;border:1px solid var(--line);border-radius:10px}.progress{background:#dff1ef}.progress i{background:var(--tiffany)}
+.how-grid>div{border:1px solid var(--line);border-radius:11px;box-shadow:0 7px 22px #0a817b08}.how-grid svg{color:var(--tiffany-dark)}footer{border-color:var(--line)}
+.auth-modal,.profile-modal,.barista-modal,.owner-modal{border:1px solid var(--line);border-radius:16px}.modal-backdrop{background:#123d3b77;backdrop-filter:blur(5px)}.modal-close{color:var(--tiffany-dark)}
+.profile-summary,.barista-toolbar,.owner-toolbar,.owner-kpis article,.owner-status-list>span{background:var(--tiffany-pale);border-color:var(--line)}
+.profile-points b,.owner-kpis article b,.owner-drink-row b{color:var(--tiffany-dark)}
+.history-item,.barista-order,.owner-chart-card{border-color:var(--line);border-radius:11px}.history-code b,.barista-order-bottom strong{background:var(--tiffany-soft);color:var(--tiffany-dark)}
+.status-pending{background:#fff5e4;color:#a87822}.status-making{background:#e7f5ff;color:#35749b}.status-ready{background:#e4f8ed;color:#27845a}
+.barista-trigger,.owner-trigger,.profile-close-button{background:var(--tiffany-soft);border:1px solid #bce8e5;color:var(--tiffany-dark);border-radius:7px}
+.barista-trigger:hover,.owner-trigger:hover,.profile-close-button:hover{background:var(--tiffany);border-color:var(--tiffany);color:#fff}
+.barista-actions button,.favorite-item button{border:1px solid #bce8e5;background:var(--tiffany-pale);color:var(--tiffany-dark);border-radius:6px}.barista-actions button:hover,.favorite-item button:hover{background:var(--tiffany);color:#fff}
+.owner-bar-column>i{background:var(--tiffany);border-radius:5px 5px 0 0}
+.staff-cafe-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:fit-content;margin:13px 0 15px;padding:10px 13px;background:var(--tiffany-pale);border:1px solid var(--line);border-radius:8px;color:var(--tiffany-dark);font-size:11px}
+.staff-cafe-label span{color:#789492}.staff-cafe-label b{color:#087f7b;font-size:12px}.barista-cafe-name{display:flex;align-items:center;gap:5px;margin-top:7px;color:var(--tiffany-dark);font-size:10px}
+@media(max-width:650px){.hero{background:linear-gradient(150deg,#f2fbfa,#fff)}.staff-cafe-label{font-size:10px}}
