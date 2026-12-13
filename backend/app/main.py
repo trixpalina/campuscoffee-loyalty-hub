@@ -66,6 +66,23 @@ def user_response(user: User, db: Session) -> UserOut:
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     seed_database()
+    # Локальная учётная запись бариста создаётся только при заданных переменных окружения.
+    barista_email = os.getenv("BARISTA_EMAIL", "").strip().lower()
+    barista_password = os.getenv("BARISTA_PASSWORD", "")
+    if barista_email and barista_password:
+        with next(get_db()) as db:
+            existing = db.scalar(select(User).where(User.email == barista_email))
+            if existing is None:
+                db.add(User(
+                    name=os.getenv("BARISTA_NAME", "Бариста"),
+                    email=barista_email,
+                    password_hash=hash_password(barista_password),
+                    role="barista",
+                ))
+                db.commit()
+            elif existing.role != "barista":
+                existing.role = "barista"
+                db.commit()
     yield
 
 app = FastAPI(title="CampusCoffee API", version="0.2.0", lifespan=lifespan)
@@ -142,12 +159,45 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
     if not order: raise HTTPException(status_code=404,detail="Заказ не найден")
     return {"id":order.id,"status":order.status,"pickup_code":order.pickup_code,"total":order.total}
 
+@app.get("/api/barista/orders")
+def get_barista_orders(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.role not in ["barista", "admin"]:
+        raise HTTPException(status_code=403, detail="Доступ только для сотрудников кофейни")
+    rows = db.execute(
+        select(Order, Drink.name, Customer.name, Customer.email)
+        .join(Drink, Order.drink_id == Drink.id)
+        .join(Customer, Order.customer_id == Customer.id)
+        .order_by(Order.created_at.desc())
+    ).all()
+    return [
+        {
+            "id": order.id,
+            "drink_name": drink_name,
+            "customer_name": customer_name,
+            "customer_email": customer_email,
+            "status": order.status,
+            "size": order.size,
+            "milk": order.milk,
+            "syrup": order.syrup,
+            "pickup_code": order.pickup_code,
+            "total": order.total,
+            "created_at": order.created_at.isoformat() if order.created_at else None,
+        }
+        for order, drink_name, customer_name, customer_email in rows
+    ]
+
 @app.patch("/api/orders/{order_id}/status")
-def update_order_status(order_id: int,status: str,db: Session=Depends(get_db)):
-    if status not in ["Принят","Готовится","Готов"]: raise HTTPException(status_code=400,detail="Недопустимый статус")
-    order=db.get(Order,order_id)
-    if not order: raise HTTPException(status_code=404,detail="Заказ не найден")
-    order.status=status; db.commit(); return {"id":order.id,"status":order.status}
+def update_order_status(order_id: int, status: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.role not in ["barista", "admin"]:
+        raise HTTPException(status_code=403, detail="Изменять статусы может только сотрудник кофейни")
+    if status not in ["Принят", "Готовится", "Готов"]:
+        raise HTTPException(status_code=400, detail="Недопустимый статус")
+    order = db.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+    order.status = status
+    db.commit()
+    return {"id": order.id, "status": order.status}
 
 @app.get("/api/customers/{email}/loyalty")
 def get_loyalty(email: str,db: Session=Depends(get_db)):
