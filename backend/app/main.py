@@ -10,6 +10,7 @@ from .database import Base, engine, get_db, SessionLocal
 from .models import Cafe, CafeAddon, Customer, Drink, Order, User
 from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut, DrinkManageIn, AddonManageIn
 from .seed import seed_database
+from .forecast import build_demand_forecast
 
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-secret-change-before-deployment")
 TOKEN_TTL_HOURS = 12
@@ -409,6 +410,23 @@ def get_owner_analytics(
         ],
         "statuses": [{"status": status, "orders": count} for status, count in status_rows],
     }
+
+
+@app.get("/api/owner/forecast")
+def get_owner_forecast(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cafe = require_cafe_owner(user, db)
+    since = datetime.utcnow() - timedelta(days=60)
+    order_rows = db.scalars(
+        select(Order)
+        .join(Drink, Order.drink_id == Drink.id)
+        .where(Drink.cafe_id == cafe.id, Order.created_at >= since)
+    ).all()
+    order_dates = [item.created_at.date() for item in order_rows if item.created_at]
+    result = build_demand_forecast(order_dates)
+    return {"cafe_id": cafe.id, "cafe_name": cafe.name, **result}
 
 
 @app.get("/api/customers/{email}/loyalty")
