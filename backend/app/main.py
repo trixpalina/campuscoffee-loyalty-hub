@@ -1,16 +1,16 @@
 import base64, hashlib, hmac, json, os, secrets
 from datetime import datetime, timedelta
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect\nimport httpx
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select, func, inspect, text
 from sqlalchemy.orm import Session, joinedload
 from .database import Base, engine, get_db, SessionLocal
 from .models import Cafe, CafeAddon, Customer, Drink, Order, User
-from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut, DrinkManageIn, AddonManageIn
+from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut, DrinkManageIn, AddonManageIn, AssistantQuestionIn
 from .seed import seed_database
-from .forecast import build_demand_forecast
+from .forecast import build_demand_forecast\nfrom .assistant import generate_business_answer
 
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-secret-change-before-deployment")
 TOKEN_TTL_HOURS = 12
@@ -427,6 +427,88 @@ def get_owner_forecast(
     order_dates = [item.created_at.date() for item in order_rows if item.created_at]
     result = build_demand_forecast(order_dates)
     return {"cafe_id": cafe.id, "cafe_name": cafe.name, **result}
+
+
+@app.post("/api/owner/assistant")
+async def ask_owner_assistant(
+    payload: AssistantQuestionIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cafe = require_cafe_owner(user, db)
+    now = datetime.utcnow()
+    current_start = now - timedelta(days=30)
+    previous_start = now - timedelta(days=60)
+
+    rows = db.execute(
+        select(Order, Drink.name)
+        .join(Drink, Order.drink_id == Drink.id)
+        .where(Drink.cafe_id == cafe.id, Order.created_at >= previous_start)
+    ).all()
+    current_rows = [(order, name) for order, name in rows if order.created_at and order.created_at >= current_start]
+    previous_rows = [(order, name) for order, name in rows if order.created_at and previous_start <= order.created_at < current_start]
+
+    revenue = round(sum(float(order.total) for order, _ in current_rows), 2)
+    previous_revenue = round(sum(float(order.total) for order, _ in previous_rows), 2)
+    drink_stats = {}
+    hour_stats = {}
+    milk_stats = {}
+    syrup_stats = {}
+    for order, drink_name in current_rows:
+        stat = drink_stats.setdefault(drink_name, {"name": drink_name, "orders": 0, "revenue": 0.0})
+        stat["orders"] += 1
+        stat["revenue"] += float(order.total)
+        hour = order.created_at.hour
+        hour_stats[hour] = hour_stats.get(hour, 0) + 1
+        milk_stats[order.milk] = milk_stats.get(order.milk, 0) + 1
+        syrup_stats[order.syrup] = syrup_stats.get(order.syrup, 0) + 1
+
+    top_drinks = sorted(drink_stats.values(), key=lambda item: item["orders"], reverse=True)[:5]
+    for item in top_drinks:
+        item["revenue"] = round(item["revenue"], 2)
+    peak_hours = [hour for hour, _ in sorted(hour_stats.items(), key=lambda item: item[1], reverse=True)[:3]]
+    history_dates = [order.created_at.date() for order, _ in rows if order.created_at]
+    forecast = build_demand_forecast(history_dates)
+
+    metrics = {
+        "cafe_name": cafe.name,
+        "period": "последние 30 дней",
+        "orders_count": len(current_rows),
+        "revenue": revenue,
+        "average_check": round(revenue / len(current_rows), 2) if current_rows else 0,
+        "previous_revenue": previous_revenue,
+        "previous_orders_count": len(previous_rows),
+        "popular_drinks": top_drinks,
+        "peak_hours": peak_hours,
+        "milk_options": sorted(
+            [{"name": name, "orders": count} for name, count in milk_stats.items()],
+            key=lambda item: item["orders"], reverse=True
+        )[:5],
+        "syrup_options": sorted(
+            [{"name": name, "orders": count} for name, count in syrup_stats.items()],
+            key=lambda item: item["orders"], reverse=True
+        )[:5],
+        "demand_forecast_next_7_days": forecast["forecast"],
+        "forecast_method": forecast["method_label"],
+        "forecast_is_ml": forecast["model_ready"],
+    }
+
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    model = os.getenv("OPENAI_MODEL", "gpt-5.4-mini").strip() or "gpt-5.4-mini"
+    try:
+        result = await generate_business_answer(payload.question.strip(), metrics, api_key or None, model)
+    except (RuntimeError, httpx.HTTPError) as exc:
+        raise HTTPException(status_code=502, detail="Не удалось получить ответ от AI-провайдера. Проверьте API-ключ и попробуйте ещё раз.") from exc
+    return {
+        **result,
+        "cafe_name": cafe.name,
+        "data_period_days": 30,
+        "metrics": {
+            "orders_count": metrics["orders_count"],
+            "revenue": metrics["revenue"],
+            "average_check": metrics["average_check"],
+        },
+    }
 
 
 @app.get("/api/customers/{email}/loyalty")
