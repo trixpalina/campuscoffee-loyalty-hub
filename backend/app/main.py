@@ -332,6 +332,13 @@ def delete_owner_addon(addon_id: int, user: User = Depends(get_current_user), db
     addon = db.get(CafeAddon, addon_id)
     if addon is None or addon.cafe_id != cafe.id:
         raise HTTPException(status_code=404, detail="Опция не найдена в вашей кофейне")
+    active_count = db.scalar(select(func.count(CafeAddon.id)).where(
+        CafeAddon.cafe_id == cafe.id,
+        CafeAddon.category == addon.category,
+        CafeAddon.active.is_(True),
+    )) or 0
+    if active_count <= 1:
+        raise HTTPException(status_code=409, detail="Нельзя убрать последнюю доступную опцию этой категории")
     addon.active = False
     db.commit()
     return {"deleted": True, "id": addon_id}
