@@ -1,6 +1,6 @@
 from sqlalchemy import select
 from .database import SessionLocal
-from .models import Cafe, Drink
+from .models import Cafe, Drink, CafeAddon
 
 def seed_database():
     with SessionLocal() as db:
@@ -25,3 +25,20 @@ def seed_database():
         if cafes_to_add:
             db.add_all(cafes_to_add)
             db.commit()
+
+        # Default customizations are created separately for every cafe.
+        defaults = {
+            "milk": [("Обычное", 0), ("Безлактозное", 20), ("Овсяное", 40), ("Кокосовое", 40)],
+            "syrup": [("Без сиропа", 0), ("Ваниль", 30), ("Карамель", 30), ("Фундук", 35)],
+        }
+        for cafe in db.scalars(select(Cafe)).all():
+            for category, options in defaults.items():
+                for name, price in options:
+                    exists = db.scalar(select(CafeAddon).where(
+                        CafeAddon.cafe_id == cafe.id,
+                        CafeAddon.category == category,
+                        CafeAddon.name == name,
+                    ))
+                    if exists is None:
+                        db.add(CafeAddon(cafe_id=cafe.id, category=category, name=name, price=price))
+        db.commit()
