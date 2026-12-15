@@ -1,7 +1,8 @@
 import base64, hashlib, hmac, json, os, secrets
 from datetime import datetime, timedelta
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect\nimport httpx
+from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+import httpx
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select, func, inspect, text
@@ -10,7 +11,8 @@ from .database import Base, engine, get_db, SessionLocal
 from .models import Cafe, CafeAddon, Customer, Drink, Order, User
 from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut, DrinkManageIn, AddonManageIn, AssistantQuestionIn
 from .seed import seed_database
-from .forecast import build_demand_forecast\nfrom .assistant import generate_business_answer
+from .forecast import build_demand_forecast
+from .assistant import generate_business_answer
 
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-secret-change-before-deployment")
 TOKEN_TTL_HOURS = 12
