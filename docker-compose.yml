@@ -25,6 +25,8 @@ services:
       OWNER_PASSWORD: ${OWNER_PASSWORD:-CoffeeOwner2026!}
       OWNER_NAME: ${OWNER_NAME:-Владелец кофейни}
       OWNER_CAFE_ID: ${OWNER_CAFE_ID:-1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}
