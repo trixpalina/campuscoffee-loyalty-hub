@@ -230,3 +230,20 @@ footer>span{font-size:9px;color:#9a8878}
 .addon-row{grid-template-columns:minmax(0,1fr) auto auto auto;padding:8px}
 .addon-form select{width:100%;min-width:0;padding:9px;border:1px solid #e9dfd4;border-radius:6px;font:inherit;font-size:11px}
 @media(max-width:650px){.addon-manager-groups{grid-template-columns:1fr}.addon-row{grid-template-columns:minmax(0,1fr) auto}.addon-row button{grid-row:2}.hero h1{font-size:37px}footer{align-items:center}}
+
+
+/* ML demand forecast panel */
+.forecast-panel{margin:16px 0 20px;padding:18px;border:1px solid #e7dbce;border-radius:14px;background:linear-gradient(135deg,#f5eee5,#fffdf9)}
+.forecast-panel .owner-section-title h3{display:flex;align-items:center;gap:8px;color:#513827}
+.forecast-panel .owner-section-title h3 svg{color:#9a704f}
+.forecast-panel .owner-section-title>span{font-size:10px;font-weight:700;color:#76523a;background:#eadbca;border-radius:20px;padding:7px 10px}
+.forecast-summary{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.forecast-summary>div{display:grid;gap:3px;min-width:105px;padding:10px 13px;border:1px solid #e9dfd4;border-radius:9px;background:#fffdf9}
+.forecast-summary b{font-size:20px;color:#513827}.forecast-summary span{font-size:10px;color:#8c7b6c}
+.forecast-bars{height:145px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;padding:10px 4px 0}
+.forecast-bar-column{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0}
+.forecast-bar-column>b{font-size:11px;color:#513827}
+.forecast-bar-column>i{display:block;width:min(26px,75%);min-height:4px;background:linear-gradient(180deg,#b99170,#76523a);border-radius:6px 6px 2px 2px}
+.forecast-bar-column>small{font-size:9px;color:#8c7b6c;text-transform:capitalize}
+.forecast-note{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#f1e8dd;color:#796858;font-size:11px;line-height:1.55}
+@media(max-width:560px){.forecast-panel{padding:13px}.forecast-bars{gap:3px}.forecast-bar-column>small{font-size:8px}.forecast-summary>div{min-width:85px;flex:1}}
