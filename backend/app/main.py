@@ -8,7 +8,7 @@ from sqlalchemy import select, func, inspect, text
 from sqlalchemy.orm import Session, joinedload
 from .database import Base, engine, get_db, SessionLocal
 from .models import Cafe, Customer, Drink, Order, User
-from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut
+from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut, DrinkManageIn
 from .seed import seed_database
 
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-secret-change-before-deployment")
@@ -219,6 +219,64 @@ def update_order_status(order_id: int, status: str, user: User = Depends(get_cur
     order.status = status
     db.commit()
     return {"id": order.id, "status": order.status}
+
+
+
+def require_cafe_owner(user: User, db: Session) -> Cafe:
+    if user.role not in ["owner", "admin"]:
+        raise HTTPException(status_code=403, detail="Управлять меню может только владелец кофейни")
+    if user.cafe_id is None:
+        raise HTTPException(status_code=400, detail="Для аккаунта не назначена кофейня")
+    cafe = db.get(Cafe, user.cafe_id)
+    if cafe is None:
+        raise HTTPException(status_code=404, detail="Назначенная кофейня не найдена")
+    return cafe
+
+
+@app.get("/api/owner/menu")
+def get_owner_menu(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    drinks = db.scalars(select(Drink).where(Drink.cafe_id == cafe.id).order_by(Drink.id)).all()
+    return {"cafe_id": cafe.id, "cafe_name": cafe.name, "drinks": [
+        {"id": d.id, "name": d.name, "description": d.description, "price": d.price}
+        for d in drinks
+    ]}
+
+
+@app.post("/api/owner/menu", status_code=201)
+def create_menu_drink(payload: DrinkManageIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    drink = Drink(cafe_id=cafe.id, name=payload.name.strip(), description=payload.description.strip(), price=payload.price)
+    db.add(drink)
+    db.commit()
+    db.refresh(drink)
+    return {"id": drink.id, "name": drink.name, "description": drink.description, "price": drink.price}
+
+
+@app.patch("/api/owner/menu/{drink_id}")
+def update_menu_drink(drink_id: int, payload: DrinkManageIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    drink = db.get(Drink, drink_id)
+    if drink is None or drink.cafe_id != cafe.id:
+        raise HTTPException(status_code=404, detail="Напиток не найден в меню вашей кофейни")
+    drink.name = payload.name.strip()
+    drink.description = payload.description.strip()
+    drink.price = payload.price
+    db.commit()
+    return {"id": drink.id, "name": drink.name, "description": drink.description, "price": drink.price}
+
+
+@app.delete("/api/owner/menu/{drink_id}")
+def delete_menu_drink(drink_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    drink = db.get(Drink, drink_id)
+    if drink is None or drink.cafe_id != cafe.id:
+        raise HTTPException(status_code=404, detail="Напиток не найден в меню вашей кофейни")
+    if db.scalar(select(Order.id).where(Order.drink_id == drink.id).limit(1)) is not None:
+        raise HTTPException(status_code=409, detail="Нельзя удалить напиток, по которому уже есть заказы. Измените его название или цену.")
+    db.delete(drink)
+    db.commit()
+    return {"deleted": True, "id": drink_id}
 
 @app.get("/api/owner/analytics")
 def get_owner_analytics(
