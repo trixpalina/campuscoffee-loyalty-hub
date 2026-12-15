@@ -7,8 +7,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select, func, inspect, text
 from sqlalchemy.orm import Session, joinedload
 from .database import Base, engine, get_db, SessionLocal
-from .models import Cafe, Customer, Drink, Order, User
-from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut, DrinkManageIn
+from .models import Cafe, CafeAddon, Customer, Drink, Order, User
+from .schemas import CafeOut, OrderCreate, OrderOut, RegisterIn, LoginIn, UserOut, DrinkManageIn, AddonManageIn
 from .seed import seed_database
 
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-secret-change-before-deployment")
@@ -133,7 +133,11 @@ def create_order(payload: OrderCreate, user: User = Depends(get_current_user), d
     if not customer:
         customer = Customer(name=user.name,email=user.email,points=0); db.add(customer); db.flush()
     multiplier = {"Маленький":0.85,"Средний":1,"Большой":1.2}.get(payload.size,1)
-    total = round(drink.price*multiplier,2); earned = int(total//10); customer.points += earned
+    milk_option = db.scalar(select(CafeAddon).where(CafeAddon.cafe_id == drink.cafe_id, CafeAddon.category == "milk", CafeAddon.name == payload.milk, CafeAddon.active.is_(True)))
+    syrup_option = db.scalar(select(CafeAddon).where(CafeAddon.cafe_id == drink.cafe_id, CafeAddon.category == "syrup", CafeAddon.name == payload.syrup, CafeAddon.active.is_(True)))
+    if milk_option is None or syrup_option is None:
+        raise HTTPException(status_code=422, detail="Выбранное молоко или сироп недоступны в этой кофейне")
+    total = round(drink.price*multiplier + milk_option.price + syrup_option.price, 2); earned = int(total//10); customer.points += earned
     order = Order(customer_id=customer.id,drink_id=drink.id,size=payload.size,milk=payload.milk,syrup=payload.syrup,total=total,pickup_code=secrets.token_hex(3).upper())
     db.add(order); db.commit(); db.refresh(order)
     return OrderOut(id=order.id,status=order.status,pickup_code=order.pickup_code,total=order.total,points_earned=earned,message=f"Заказ принят. Начислено {earned} бонусных баллов.")
@@ -277,6 +281,60 @@ def delete_menu_drink(drink_id: int, user: User = Depends(get_current_user), db:
     db.delete(drink)
     db.commit()
     return {"deleted": True, "id": drink_id}
+
+
+
+@app.get("/api/cafes/{cafe_id}/addons")
+def get_cafe_addons(cafe_id: int, db: Session = Depends(get_db)):
+    if db.get(Cafe, cafe_id) is None:
+        raise HTTPException(status_code=404, detail="Кофейня не найдена")
+    rows = db.scalars(select(CafeAddon).where(CafeAddon.cafe_id == cafe_id, CafeAddon.active.is_(True)).order_by(CafeAddon.category, CafeAddon.id)).all()
+    return [{"id": a.id, "category": a.category, "name": a.name, "price": a.price} for a in rows]
+
+
+@app.get("/api/owner/addons")
+def get_owner_addons(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    rows = db.scalars(select(CafeAddon).where(CafeAddon.cafe_id == cafe.id).order_by(CafeAddon.category, CafeAddon.id)).all()
+    return {"cafe_id": cafe.id, "cafe_name": cafe.name, "addons": [
+        {"id": a.id, "category": a.category, "name": a.name, "price": a.price, "active": a.active}
+        for a in rows
+    ]}
+
+
+@app.post("/api/owner/addons", status_code=201)
+def create_owner_addon(payload: AddonManageIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    name = payload.name.strip()
+    if db.scalar(select(CafeAddon).where(CafeAddon.cafe_id == cafe.id, CafeAddon.category == payload.category, CafeAddon.name == name)):
+        raise HTTPException(status_code=409, detail="Такая опция уже существует")
+    addon = CafeAddon(cafe_id=cafe.id, category=payload.category, name=name, price=payload.price, active=True)
+    db.add(addon); db.commit(); db.refresh(addon)
+    return {"id": addon.id, "category": addon.category, "name": addon.name, "price": addon.price, "active": addon.active}
+
+
+@app.patch("/api/owner/addons/{addon_id}")
+def update_owner_addon(addon_id: int, payload: AddonManageIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    addon = db.get(CafeAddon, addon_id)
+    if addon is None or addon.cafe_id != cafe.id:
+        raise HTTPException(status_code=404, detail="Опция не найдена в вашей кофейне")
+    if addon.category != payload.category:
+        raise HTTPException(status_code=400, detail="Нельзя менять категорию существующей опции")
+    addon.name = payload.name.strip(); addon.price = payload.price
+    db.commit()
+    return {"id": addon.id, "category": addon.category, "name": addon.name, "price": addon.price, "active": addon.active}
+
+
+@app.delete("/api/owner/addons/{addon_id}")
+def delete_owner_addon(addon_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cafe = require_cafe_owner(user, db)
+    addon = db.get(CafeAddon, addon_id)
+    if addon is None or addon.cafe_id != cafe.id:
+        raise HTTPException(status_code=404, detail="Опция не найдена в вашей кофейне")
+    addon.active = False
+    db.commit()
+    return {"deleted": True, "id": addon_id}
 
 @app.get("/api/owner/analytics")
 def get_owner_analytics(
