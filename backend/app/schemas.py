@@ -49,3 +49,9 @@ class UserOut(BaseModel):
     points: int = 0
     cafe_id: int | None = None
     cafe_name: str | None = None
+
+
+class DrinkManageIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    description: str = Field(default="", max_length=250)
+    price: float = Field(gt=0, le=10000)
