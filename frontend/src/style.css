@@ -163,3 +163,70 @@ body,.app-shell{background:#fff;color:var(--ink)}
 .owner-menu-form-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .owner-menu-hint{margin:10px 2px 0;color:#789492;font-size:9px;line-height:1.5}
 @media(max-width:650px){.owner-menu-row{grid-template-columns:minmax(0,1fr) auto;}.owner-menu-row button{grid-row:2}.owner-menu-form{grid-template-columns:1fr}.owner-menu-form>b,.owner-menu-form-actions{grid-column:1}.owner-menu-row strong{justify-self:end}}
+
+
+/* Warm coffee palette, single typeface and compact centered footer logo */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root{font-family:'DM Sans',sans-serif;color:#49372b;background:#fbf8f3;--coffee:#76523a;--coffee-dark:#513827;--coffee-soft:#eee3d6;--cream:#fbf8f3;--sand:#f4ede4;--sand-deep:#e7d8c8;--text:#49372b;--muted:#8c7b6c;--line:#e9dfd4}
+*,*::before,*::after{font-family:'DM Sans',sans-serif!important}
+body,.app-shell{background:var(--cream);color:var(--text)}
+.topbar{background:#fffdf9;border-color:var(--line)}
+.topbar nav a{color:#806d5d}.topbar nav a:hover{color:var(--coffee-dark)}
+.brand,.brand span:last-child{color:var(--coffee-dark)}
+.brand-icon,.avatar,.profile-avatar-large,.loyalty-icon{background:var(--coffee);color:#fff}
+.hero{background:linear-gradient(115deg,#f2e9df,#fbf8f3 72%)}
+.hero h1,.hero h1 em,.section-heading h2,.how h2,.loyalty h2,.order-panel h3,.auth-modal h2,.profile-modal h2,.history-heading h3,.barista-modal h2,.barista-order-top h3,.owner-modal h2,.owner-section-title h3{font-family:'DM Sans',sans-serif!important;font-weight:700;letter-spacing:-.7px}
+.hero h1{font-size:clamp(38px,4.2vw,54px);line-height:1.12}
+.hero h1 em{color:var(--coffee);font-style:normal}
+.eyebrow{color:#916b4c}
+.hero-art{background:linear-gradient(145deg,#ead9c7,#d9c2ab);border-radius:18px}
+.sun{background:#f8f1e8}.hero-circle{background:linear-gradient(140deg,#9b7556,#5c3e2b);color:#fbf5ed;box-shadow:0 20px 45px #65472b30}
+.floating-card{color:var(--coffee);background:#fffdf9}.floating-card b{color:var(--coffee-dark)}
+.primary-link,.order-button{background:var(--coffee);color:#fff;border-radius:7px;box-shadow:0 7px 18px #76523a24}
+.primary-link:hover,.order-button:hover{background:var(--coffee-dark)}
+.online-dot{background:#8b9a73}.hero-note{color:#806d5d}
+.stats-strip{background:#fffdf9;border-color:var(--line)}.stats-strip span,.cafe-location{color:var(--muted)}
+.cafe-tabs button,.choice{border-color:#dfd1c2;color:#806d5d;background:#fffdf9}
+.cafe-tabs button.active,.cafe-tabs button:hover,.choice.active-choice{background:var(--coffee);border-color:var(--coffee);color:#fff}
+.open-label{color:#71805f;background:#f1f2e9;border-color:#e1e3d4}
+.drink-card,.order-panel,.how-grid>div,.history-item,.barista-order,.owner-chart-card{border-color:var(--line);background:#fffdf9}
+.drink-card:hover,.drink-card.chosen{border-color:#ad896b;box-shadow:0 10px 28px #76523a16}
+.drink-visual,.mini-cup,.step{background:var(--sand);color:var(--coffee)}
+.drink-info b,.drink-info strong,.total-line b,.points-card>b{color:var(--coffee-dark)}
+.order-panel select,.customer-fields input,.auth-modal form input,.owner-toolbar select,.owner-menu-form input,.owner-menu-form select{border-color:#dfd1c2;color:var(--text);background:#fffdf9}
+.selected-summary,.signed-in-note,.profile-summary,.barista-toolbar,.owner-toolbar,.owner-kpis article,.owner-status-list>span{background:var(--sand);border-color:var(--line);color:var(--text)}
+.total-line{border-color:var(--line)}
+.success-box{background:#eef1e7;color:#536743}
+.loyalty{background:linear-gradient(120deg,#eee3d6,#f7f1e9);border:1px solid var(--line)}
+.points-card{background:#fffdf9;border:1px solid var(--line)}.progress{background:#e8ded3}.progress i{background:var(--coffee)}
+.how-grid>div{box-shadow:0 7px 22px #76523a0b}.how-grid svg{color:#987151}
+footer{display:flex;flex-direction:column;justify-content:center;gap:9px;text-align:center;background:#f3ece3;border-color:var(--line);padding:24px 9% 27px}
+footer .footer-brand{display:flex;justify-content:center;gap:6px;font-size:14px;letter-spacing:-.3px}
+footer .footer-brand .brand-icon{width:23px;height:23px;border-radius:7px}
+footer .footer-brand .brand-icon svg{width:13px;height:13px}
+footer>span{font-size:9px;color:#9a8878}
+.modal-backdrop{background:#39291f88;backdrop-filter:blur(5px)}
+.auth-modal,.profile-modal,.barista-modal,.owner-modal{background:#fffdf9;border-color:var(--line);color:var(--text)}
+.modal-close{color:var(--coffee)}
+.profile-points b,.owner-kpis article b,.owner-drink-row b{color:var(--coffee)}
+.history-code b,.barista-order-bottom strong{background:var(--sand);color:var(--coffee-dark)}
+.barista-trigger,.owner-trigger,.profile-close-button,.barista-actions button,.favorite-item button{background:var(--sand);border-color:#dfd1c2;color:var(--coffee)}
+.barista-trigger:hover,.owner-trigger:hover,.profile-close-button:hover,.barista-actions button:hover,.favorite-item button:hover{background:var(--coffee);border-color:var(--coffee);color:#fff}
+.owner-bar-column>i{background:#a77a56}
+.staff-cafe-label{background:var(--sand);border-color:var(--line);color:var(--coffee)}
+.staff-cafe-label span{color:var(--muted)}.staff-cafe-label b{color:var(--coffee-dark)}
+.owner-menu-manager{background:#f7f1e9;border-color:#e7dbce}
+.owner-menu-row{border-color:#e9dfd4;background:#fffdf9}
+.owner-menu-row b,.owner-menu-form>b{color:var(--coffee-dark)}
+.owner-menu-row small,.owner-menu-form label,.owner-menu-hint{color:#8c7b6c}
+.owner-menu-row strong{color:var(--coffee)}
+.owner-menu-row button,.owner-menu-form-actions button{border-color:#dfd1c2;background:#f4ede4;color:var(--coffee)}
+.owner-menu-row button:hover,.owner-menu-form-actions button:hover{background:var(--coffee);color:#fff}
+.owner-menu-form{background:#fffdf9;border-color:#e9dfd4}
+.owner-menu-row button.danger{border-color:#ead5cf;background:#fff8f5;color:#a65e4c}
+.addon-manager-groups{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:15px}
+.addon-manager-group{display:grid;gap:8px;align-content:start}
+.addon-manager-group> b{font-size:12px;color:var(--coffee-dark);padding-bottom:5px}
+.addon-row{grid-template-columns:minmax(0,1fr) auto auto auto;padding:8px}
+.addon-form select{width:100%;min-width:0;padding:9px;border:1px solid #e9dfd4;border-radius:6px;font:inherit;font-size:11px}
+@media(max-width:650px){.addon-manager-groups{grid-template-columns:1fr}.addon-row{grid-template-columns:minmax(0,1fr) auto}.addon-row button{grid-row:2}.hero h1{font-size:37px}footer{align-items:center}}
