@@ -61,3 +61,7 @@ class AddonManageIn(BaseModel):
     category: str = Field(pattern="^(milk|syrup)$")
     name: str = Field(min_length=2, max_length=80)
     price: float = Field(ge=0, le=3000)
+
+
+class AssistantQuestionIn(BaseModel):
+    question: str = Field(min_length=3, max_length=700)
