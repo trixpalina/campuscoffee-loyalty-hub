@@ -55,3 +55,9 @@ class DrinkManageIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     description: str = Field(default="", max_length=250)
     price: float = Field(gt=0, le=10000)
+
+
+class AddonManageIn(BaseModel):
+    category: str = Field(pattern="^(milk|syrup)$")
+    name: str = Field(min_length=2, max_length=80)
+    price: float = Field(ge=0, le=3000)
